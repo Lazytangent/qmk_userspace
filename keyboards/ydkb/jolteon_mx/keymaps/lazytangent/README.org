@@ -1,14 +1,20 @@
 #+title: Compiling for KBD Pavlov
 
-** Make
+** Compile
 #+begin_src shell
-qmk compile --keyboard ydkb/jolteon_mx --keymap pavlov_vial
+qmk compile --keyboard ydkb/jolteon_mx --keymap lazytangent
+#+end_src
+
+If linking fails with =cannot find .../printf.o=, the =lib/printf= submodule in
+=qmk_firmware= has no files checked out. From the root of =qmk_firmware=:
+#+begin_src shell
+git -C lib/printf checkout HEAD -- .
 #+end_src
 
 ** Convert BIN to UF2
 #+begin_src shell
-# From the root of the repository...
-./util/uf2conv.py -b 0x8004000 -c -f 0x9d5beef1 -o pavlov.uf2 ydkb_jolteon_mx_pavlov_vial.bin
+# From the root of this repository (qmk_userspace)...
+./util/uf2conv.py -b 0x8004000 -c -f 0x9d5beef1 -o pavlov.uf2 ydkb_jolteon_mx_lazytangent.bin
 #+end_src
 
 *** Notes
@@ -16,7 +22,9 @@ qmk compile --keyboard ydkb/jolteon_mx --keymap pavlov_vial
   UF2 firmware file from the KBDFans site on the Pavlov page.
 - The generated UF2 file is named =pavlov.uf2=.
 - The last argument is the input file, and that should match the file that was
-  generated from the =make= command above.
+  generated from the =qmk compile= command above.
+- =./scripts/compile-jolteon= compiles and converts in one go, but names the
+  output =<timestamp>-ydkb_jolteon_mx_lazytangent.uf2=.
 
 Here's the =i= / =--info= output for the provided firmware from KBDFans:
 #+begin_example
@@ -29,6 +37,17 @@ All block flag values consistent, 0x2000
 #+end_example
 
 ** Flash
-#+begin_src shell
-./util/uf2conv.py -D pavlov.uf2
-#+end_src
+1. Enter the bootloader: hold =MO(1)= (left of the Left arrow) and press the
+   top-right key (=QK_BOOT=). This only works if the firmware currently on the
+   keyboard has that shortcut.
+2. Mount the keyboard's UF2 drive under =/media= or =/run/media/$USER=, and check
+   that it's the only one listed. The next step writes to every UF2 drive it finds.
+   #+begin_src shell
+   ./util/uf2conv.py -l
+   #+end_src
+3. Flash:
+   #+begin_src shell
+   ./util/uf2conv.py -D pavlov.uf2
+   #+end_src
+
+If it says =No drive to deploy.=, the drive isn't mounted.
